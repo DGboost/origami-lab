@@ -1,9 +1,9 @@
 import { Quaternion, Vector3 } from "three";
+import { line, rotatePanels, split } from "./folding";
 import { heartPattern } from "./heartPattern";
 import type { Edge, PaperPose } from "./lessons";
 
 // Folding sequence: https://origami.me/heart/ . Coordinates are in the flat sheet's frame.
-const line = (x: number, y: number, u: number, v: number): Edge => [new Vector3(x, y), new Vector3(u, v)];
 const vertical = line(0, -1, 0, 1);
 const steps = [
   { instruction: "왼쪽 변을 오른쪽 변에 맞춰 접었다 펼쳐요.", checkpoint: "세로 중심선이 생겼어요.", lines: [vertical] },
@@ -32,55 +32,12 @@ const square = [new Vector3(-1, -1), new Vector3(1, -1), new Vector3(1, 1), new 
 const sheet: Layer = { vertices: square, source: square, normal: up, wing: false };
 const epsilon = 1e-8;
 
-// The part to the left of a directed fold lifts towards the viewer.
-function split(layer: Layer, [a, b]: Edge, fixed: Layer[], moving: Layer[]) {
-  const { vertices, source } = layer;
-  const distances = vertices.map(p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x));
-  if (distances.every(d => d <= epsilon)) {
-    fixed.push(layer);
-    return;
-  }
-  if (distances.every(d => d >= -epsilon)) {
-    moving.push(layer);
-    return;
-  }
-  const left: Layer = { ...layer, vertices: [], source: [] };
-  const right: Layer = { ...layer, vertices: [], source: [] };
-  for (let i = 0; i < vertices.length; i++) {
-    const j = (i + 1) % vertices.length;
-    const d = distances[i], next = distances[j];
-    if (d >= -epsilon) {
-      left.vertices.push(vertices[i]);
-      left.source.push(source[i]);
-    }
-    if (d <= epsilon) {
-      right.vertices.push(vertices[i]);
-      right.source.push(source[i]);
-    }
-    if ((d > epsilon && next < -epsilon) || (d < -epsilon && next > epsilon)) {
-      const t = d / (d - next);
-      const cut = vertices[i].clone().lerp(vertices[j], t);
-      const original = source[i].clone().lerp(source[j], t);
-      left.vertices.push(cut);
-      right.vertices.push(cut);
-      left.source.push(original);
-      right.source.push(original);
-    }
-  }
-  fixed.push(right);
-  moving.push(left);
-}
-
 function foldGroup(layers: Layer[], [start, end]: Edge) {
   const axis = end.clone().sub(start).normalize();
   return (angle: number) => {
     const turn = new Quaternion().setFromAxisAngle(axis, angle);
     return {
-      layers: layers.map(layer => ({
-        ...layer,
-        normal: layer.normal.clone().applyQuaternion(turn),
-        vertices: layer.vertices.map(p => p.clone().sub(start).applyQuaternion(turn).add(start)),
-      })),
+      layers: rotatePanels(layers, start, turn),
       topNormal: up.clone().applyQuaternion(turn),
     };
   };

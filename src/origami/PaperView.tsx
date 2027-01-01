@@ -20,6 +20,17 @@ const paperColors = {
   giraffe: { pigment: "39 89%", lightness: 53, edge: "#98601d" },
   elephant: { pigment: "215 58%", lightness: 46, edge: "#2c4d7a" },
   bat: { pigment: "272 52%", lightness: 46, edge: "#5a3b8c" },
+  butterfly: { pigment: "326 72%", lightness: 52, edge: "#96275f" },
+  snake: { pigment: "144 54%", lightness: 33, edge: "#205d3b" },
+  dove: { pigment: "201 55%", lightness: 66, edge: "#487494" },
+  crow: { pigment: "225 22%", lightness: 14, edge: "#121626" },
+  duck: { pigment: "45 95%", lightness: 50, edge: "#a86a11" },
+  lion: { pigment: "27 89%", lightness: 49, edge: "#a44a13" },
+  whale: { pigment: "208 70%", lightness: 40, edge: "#194f82" },
+  panda: { pigment: "216 14%", lightness: 10, edge: "#0e1521" },
+  "t-rex": { pigment: "94 50%", lightness: 37, edge: "#355621" },
+  styracosaurus: { pigment: "15 66%", lightness: 48, edge: "#8b3624" },
+  "elephant-head": { pigment: "231 36%", lightness: 51, edge: "#3f4777" },
 };
 
 const target = new Vector3();
@@ -126,7 +137,7 @@ function projectPaper(lesson: Lesson, position: number, { matrix, project }: Cam
     return { index, points: points(vertices), texture, color, stroke: front ? "#889c9c" : paper.edge };
   });
   // Frame only the projected paper, not guides, the shadow or the floor.
-  const frame = { x: (minU + maxU) / 2, y: (minV + maxV) / 2, height: maxV - minV };
+  const frame = { x: (minU + maxU) / 2, y: (minV + maxV) / 2, width: maxU - minU, height: maxV - minV };
   // Project the shadow's center and both ground-plane axes along with the sheet.
   const cx = (left + right) / 2 + 0.025, cy = (top + bottom) / 2 - 0.06;
   const center = project(cx, cy);
@@ -185,11 +196,9 @@ export const CameraControls = memo(function CameraControls({ hintId, preset, sel
 });
 
 export function LessonPreview({ lesson }: { lesson: Lesson }) {
-  const { faces, crease } = projectPaper(lesson, lesson.steps.length, orbitCamera(0, 0));
-  const viewBox = lesson.id === "kite" ? "-0.78 -1.25 1.56 2.5"
-    : lesson.id === "elephant" ? "-0.712 -0.153 1.53 0.89"
-    : lesson.id === "bat" ? "-1.00 -1.27 2.00 1.00"
-    : "-1.02 -0.96 2.04 2.08";
+  const { faces, crease, frame } = projectPaper(lesson, lesson.steps.length, orbitCamera(0, 0));
+  const width = frame.width * 1.2, height = frame.height * 1.2;
+  const viewBox = `${frame.x - width / 2} ${frame.y - height / 2} ${width} ${height}`;
   return (
     <svg width="100%" height="100%" viewBox={viewBox}
       strokeLinejoin="round" aria-hidden="true">

@@ -23,6 +23,7 @@
 | 예제 | 적합한 작품 | 가져올 구현 |
 | --- | --- | --- |
 | `tutorial.ts` · 연 모양 | 한 번에 한 면이 접히는 입문 동작 | 고정면과 움직이는 삼각형, 한 축 회전, 미리 접었다 펴기 |
+| `folding.ts` · 나비, 뱀 등 | 여러 작품에서 공통으로 쓰는 접기 | `step`에 순서대로 동작을 넣는다. `fold`는 유향선 왼쪽을 접고, `mark`는 접었다 펴고, `together`는 양쪽을 동시에 접는다. 겹을 골라 접을 때는 `tag`와 `select`를 쓴다. |
 | `heart.ts` · [하트](https://origami.me/heart/) | 여러 겹을 가르거나 좌우를 동시에 접는 작품 | `split`으로 고정·이동 면을 나누고 `buildStep`에서 도착 상태와 회전 함수를 미리 계산. 원래 좌표도 보관해 전개도 생성 |
 | `giraffeBase.ts`, `giraffe.ts` · 기린 | 일부만 눌러 선 내기, 여러 관절이 연결된 접기 | `precrease`, `collapse`, `foldBody`, `neckAndHead`, `crimp`. 앞에서 접은 좌표를 다음 회전축에 재사용 |
 | `elephant.ts` · [코끼리](https://origami.me/elephant/) | 머리를 돌려 접거나 코끝만 여러 번 뒤집어 접는 작품 | 움직일 겹에 표시를 남기고 `splitTagged`로 그 부분만 나눈다. 새 접는 선은 직전 동작이 끝난 좌표에서 구한다. |
@@ -69,9 +70,9 @@ const movedNormal = normal.clone().applyQuaternion(turn);
 ## 4. 목록과 파일 저장 연결하기
 
 1. 작품 모듈에서 단계 배열, `pose`, 내려받을 FOLD 데이터를 내보낸다. `lessons.ts`에서 `Lesson.id`와 `pattern` 타입, `lessons` 배열에 등록한다. `id`는 영문 고유 이름이며 `.fold` 파일명에도 쓰인다.
-2. `title`, `level`, `paper`, `materials`, `preparation`을 채운다. `paper`는 권장 색종이 종류(`단면` 또는 `양면`)로, 레슨 목록의 필터와 카드에 함께 쓰인다. 종이의 장수·크기와 추가 준비물을 카드에서 확인한다. 현재 다섯 작품은 가위와 풀이 필요 없다. 다른 준비물이 있는 작품을 넣을 때는 `LessonList.tsx`의 공통 문구를 레슨별 데이터로 바꾸고 기존 카드도 함께 확인한다.
+2. `title`, `level`, `paper`, `materials`, `preparation`을 채운다. `paper`는 권장 색종이 종류(`단면` 또는 `양면`)로, 레슨 목록의 필터와 카드에 함께 쓰인다. 종이의 장수·크기와 추가 준비물을 카드에서 확인한다. 현재 모든 작품은 가위와 풀이 필요 없다. 다른 준비물이 있는 작품을 넣을 때는 `LessonList.tsx`의 공통 문구를 레슨별 데이터로 바꾸고 기존 카드도 함께 확인한다.
 3. `PaperView.tsx`의 `paperColors`에 색상·명도·테두리를 등록한다. `LessonPreview`는 `pose(N)`을 그대로 쓴다. 카드의 `viewBox`, 배경색, 안내선 대비를 확인한다. 별도 완성 사진으로 렌더링 오류를 가리지 않는다.
-4. [FOLD 1.2](https://edemaine.github.io/fold/doc/spec.html)의 `creasePattern`은 펼친 종이의 전개도, `foldedForm`은 접힌 모양이다. 연·하트·코끼리·박쥐는 전개도, 기린은 완성 모양을 저장한다. `OrigamiWorkspace.tsx`의 다운로드 라벨과 내용이 일치해야 한다. 단계별 동작은 이 파일만으로 복원되지 않는다.
+4. [FOLD 1.2](https://edemaine.github.io/fold/doc/spec.html)의 `creasePattern`은 펼친 종이의 전개도, `foldedForm`은 접힌 모양이다. 기린은 완성 모양을, 나머지 작품은 전개도를 저장한다. `OrigamiWorkspace.tsx`의 다운로드 라벨과 내용이 일치해야 한다. 단계별 동작은 이 파일만으로 복원되지 않는다.
 5. 전개도는 원본 좌표에서 같은 점을 합치고, 긴 변 중간에 다른 면의 꼭짓점이 있으면 그곳에서도 변을 나눈다(`heartPattern.ts`). 경계는 `B`, 산·골을 판별하지 못한 내부선은 `U`. 완성 모양도 인접 면이 같은 꼭짓점 번호로 **같은 변 전체**를 공유해야 한다.
 6. `OrigamiWorkspace.test.jsx`의 목록·준비물·단계 수 기대값을 새 작품까지 갱신한다. 기존 레슨을 선택하는 테스트는 유지한다. 레슨을 추가할 때마다 사이드바나 라우터에 메뉴를 만들지 않는다.
 
@@ -86,6 +87,17 @@ const movedNormal = normal.clone().applyQuaternion(turn);
 | 기린 | 단면 | 25 | [giraffe.pdf](../public/origami/giraffe.pdf) |
 | 코끼리 | 단면 | 11 | [elephant.pdf](../public/origami/elephant.pdf) |
 | 박쥐 | 앞뒤가 같은 색인 양면 | 12 | [bat.pdf](../public/origami/bat.pdf) |
+| 나비 | 단면 | 25 | [butterfly.pdf](../public/origami/butterfly.pdf) |
+| 뱀 | 단면 | 16 | [snake.pdf](../public/origami/snake.pdf) |
+| 비둘기 | 단면 | 17 | [dove.pdf](../public/origami/dove.pdf) |
+| 까마귀 | 짙은 색 양면 | 17 | [crow.pdf](../public/origami/crow.pdf) |
+| 오리 | 단면 | 13 | [duck.pdf](../public/origami/duck.pdf) |
+| 사자 | 단면 | 26 | [lion.pdf](../public/origami/lion.pdf) |
+| 고래 | 단면 | 10 | [whale.pdf](../public/origami/whale.pdf) |
+| 판다 | 검정·흰색 단면 | 22 | [panda.pdf](../public/origami/panda.pdf) |
+| 티라노사우루스 | 단면 | 9 | [t-rex.pdf](../public/origami/t-rex.pdf) |
+| 스티라코사우루스 | 단면 | 13 | [styracosaurus.pdf](../public/origami/styracosaurus.pdf) |
+| 코끼리 얼굴 | 단면 | 12 | [elephant-head.pdf](../public/origami/elephant-head.pdf) |
 
 1. **형식**: 하트 설명서를 기준으로 720 × 900 pt, 흰 바탕, 명조체, 남색 강조, 가는 세로선으로 나눈 2단 구성을 쓴다. 첫 쪽에 준비물·시작 면·완성 그림·기호를 넣는다. 양면지도 앞뒤를 다르게 표시했다면 범례에 이유를 밝힌다.
 2. **본문**: 왼쪽부터 한 단에 한 단계씩 `STEP 01` 순서로 배치한다. 단계 제목과 행동, 점선·화살표가 있는 접기 전 그림, 접은 뒤 그림, 연한 청회색 `CHECK` 상자를 넣는다. 홀수 단계면 남은 단에 완성 모양이나 도움말을 넣고, 마지막 쪽에 모든 단계의 결과를 순서대로 모은다.

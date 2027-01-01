@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import OrigamiWorkspace from "./OrigamiWorkspace";
+import { lessons } from "./lessons";
 
 const kiteLesson = "튜토리얼 · 연 모양";
 const preparation = "정사각형 색종이 한 장을 흰 면이 위로 오게 놓아요. 뾰족한 곳이 위아래로 오게 해요.";
@@ -112,7 +113,7 @@ const tick = async (timestamp) => {
   });
 };
 
-it("returns from a playing lesson to exactly five lesson choices and resets playback", async () => {
+it("returns from a playing lesson to the full list and resets playback", async () => {
   expect(document.body.querySelector('[role="dialog"]').closest('[aria-hidden="true"]')).toBeNull();
   await click("재생");
   await tick(0);
@@ -121,7 +122,7 @@ it("returns from a playing lesson to exactly five lesson choices and resets play
 
   await click("레슨 목록");
   expect(progress()).toBeNull();
-  expect(container.querySelectorAll('[role="list"] button')).toHaveLength(5);
+  expect(container.querySelectorAll('[role="list"] button')).toHaveLength(lessons.length);
   expect(document.body.querySelector('[role="list"]').closest('[aria-hidden="true"]')).toBeNull();
   for (const [label, level] of [[kiteLesson, "입문"], ["하트", "초급"], ["기린", "초급 5"], ["코끼리", "초급 1"]]) {
     const card = button(label);
@@ -153,31 +154,26 @@ it("filters lessons by recommended paper and remembers the selection after a les
   const choices = () => [...container.querySelectorAll('[role="list"] button')].map(card => card.getAttribute("aria-label"));
   await click("레슨 목록");
   await click("단면 색종이");
-  expect(choices()).toEqual([kiteLesson, "하트", "기린", "코끼리"]);
+  expect(choices()).toEqual([kiteLesson, "하트", "기린", "코끼리", "나비", "뱀", "비둘기", "오리",
+    "사자", "고래", "판다", "티라노사우루스", "스티라코사우루스", "코끼리 얼굴"]);
   await click("양면 색종이");
-  expect(choices()).toEqual(["박쥐"]);
+  expect(choices()).toEqual(["박쥐", "까마귀"]);
   await click("박쥐");
   instruction("앞뒤가 같은 색인 양면지");
   await click("레슨 목록");
   expect(button("양면 색종이").getAttribute("aria-pressed")).toBe("true");
-  expect(choices()).toEqual(["박쥐"]);
+  expect(choices()).toEqual(["박쥐", "까마귀"]);
   await click("전체");
-  expect(choices()).toEqual([kiteLesson, "하트", "기린", "코끼리", "박쥐"]);
+  expect(choices()).toHaveLength(lessons.length);
 });
 
 it("downloads each lesson's Korean PDF guide from its card without selecting the lesson", async () => {
-  const guides = [
-    [kiteLesson, "kite", "연 모양"],
-    ["하트", "heart", "하트"],
-    ["기린", "giraffe", "기린"],
-    ["코끼리", "elephant", "코끼리"],
-    ["박쥐", "bat", "박쥐"],
-  ];
   const pdfLinks = () => [...container.querySelectorAll('[role="list"] a[download]')];
   await click("레슨 목록");
-  expect(pdfLinks()).toHaveLength(5);
-  for (const [lessonLabel, lessonId, title] of guides) {
-    const cardButton = button(lessonLabel);
+  expect(pdfLinks()).toHaveLength(lessons.length);
+  for (const { id: lessonId, title, steps } of lessons) {
+    const cardButton = button(lessonId === "kite" ? kiteLesson : title);
+    expect(cardButton.textContent).toContain(`${steps.length}단계`);
     const link = cardButton.closest("li").querySelector("a[download]");
     expect(link.download).toBe(`종이접기-${title}-설명서.pdf`);
     expect(cardButton.contains(link)).toBe(false);
@@ -185,9 +181,9 @@ it("downloads each lesson's Korean PDF guide from its card without selecting the
     expect(link.getAttribute("aria-label")).toBe(`${title} PDF 설명서 다운로드`);
   }
   await click("양면 색종이");
-  expect(pdfLinks().map(link => link.download)).toEqual(["종이접기-박쥐-설명서.pdf"]);
+  expect(pdfLinks().map(link => link.download)).toEqual(["종이접기-박쥐-설명서.pdf", "종이접기-까마귀-설명서.pdf"]);
   await click("전체");
-  expect(pdfLinks()).toHaveLength(5);
+  expect(pdfLinks()).toHaveLength(lessons.length);
 });
 
 it("shows the open lesson's Korean PDF guide beside a distinct FOLD download", async () => {
